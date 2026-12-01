@@ -146,43 +146,76 @@ function moonshadeDrawBed(ctx, state, bed, index, selected) {
 function moonshadeDrawPlayer(ctx, state) {
   const p = state.player;
   const bob = p.walking ? Math.sin(p.walking) * 3 : 0;
+  // Full body, drawn large and in the foreground layer (called last in the
+  // garden), so beds and panels never cover it. Feet sit at p.y.
   ctx.save();
   ctx.translate(p.x, p.y + bob * 0.3);
   // Shadow.
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath(); ctx.ellipse(0, 26, 22, 7, 0, 0, 6.29); ctx.fill();
-  // Legs.
+  ctx.beginPath(); ctx.ellipse(0, 36, 30, 8, 0, 0, 6.29); ctx.fill();
+  // Legs + boots.
   ctx.fillStyle = '#3d405b';
-  ctx.fillRect(-11, 8, 9, 18); ctx.fillRect(2, 8, 9, 18);
+  ctx.fillRect(-16, 8, 13, 24); ctx.fillRect(3, 8, 13, 24);
+  ctx.fillStyle = '#231f20';
+  ctx.fillRect(-17, 30, 15, 7); ctx.fillRect(2, 30, 15, 7);
   // Coat.
   ctx.fillStyle = '#2a9d8f';
-  rr(ctx, -17, -16, 34, 28, 8); ctx.fill();
-  ctx.fillStyle = '#f4a261'; ctx.fillRect(-17, 8, 34, 4);
+  rr(ctx, -24, -22, 48, 34, 10); ctx.fill();
+  ctx.fillStyle = '#f4a261'; ctx.fillRect(-24, 8, 48, 4);
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(-4, -22, 8, 34);
   // Head + straw hat.
   ctx.fillStyle = '#f2c29b';
-  ctx.beginPath(); ctx.arc(0, -28, 12, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -38, 16, 0, 6.29); ctx.fill();
+  ctx.fillStyle = '#231f20';
+  ctx.beginPath(); ctx.arc(-5, -40, 2, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(5, -40, 2, 0, 6.29); ctx.fill();
   ctx.fillStyle = '#e9c46a';
-  ctx.beginPath(); ctx.ellipse(0, -36, 22, 6, 0, 0, 6.29); ctx.fill();
-  ctx.fillRect(-9, -48, 18, 12);
-  // Arm + watering can, always in hand.
+  ctx.beginPath(); ctx.ellipse(0, -48, 31, 8, 0, 0, 6.29); ctx.fill();
+  ctx.fillRect(-13, -66, 26, 18);
+  ctx.fillStyle = '#e76f51'; ctx.fillRect(-13, -52, 26, 4);
+  // Arm + BIG watering can in hand, beside the body in a contrasting
+  // orange, with a clear can body, spout, rose head and handle.
   const raise = p.canRaise > 0 ? -10 : 0;
-  const side = p.facing;
-  ctx.strokeStyle = '#f2c29b'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(side * 12, -8); ctx.lineTo(side * 26, 2 + raise); ctx.stroke();
-  ctx.fillStyle = '#4ecdc4';
-  rr(ctx, side * 22, -6 + raise, 20, 16, 4); ctx.fill();
-  ctx.fillStyle = '#2a9d8f';
-  ctx.beginPath(); ctx.moveTo(side * 22, 2 + raise); ctx.lineTo(side * 36, 10 + raise); ctx.lineTo(side * 36, 6 + raise); ctx.lineTo(side * 24, -2 + raise); ctx.closePath(); ctx.fill();
+  const side = p.facing || 1;
+  ctx.strokeStyle = '#f2c29b'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(side * 18, -10); ctx.lineTo(side * 32, 0 + raise); ctx.stroke();
+  // Can body fully beside the coat on the facing side (mirrored for -1).
+  const canX = side > 0 ? 30 : -66;
+  ctx.fillStyle = '#ff9f1c';
+  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 3;
+  rr(ctx, canX, -20 + raise, 36, 30, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd166'; ctx.fillRect(canX + 4, -20 + raise + 5, 28, 7);
+  // Spout pointing outwards, away from the body.
+  ctx.fillStyle = '#ff9f1c';
+  ctx.beginPath();
+  ctx.moveTo(side * 62, -10 + raise);
+  ctx.lineTo(side * 76, -2 + raise);
+  ctx.lineTo(side * 76, 6 + raise);
+  ctx.lineTo(side * 62, 0 + raise);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Rose head at the spout tip.
+  ctx.fillStyle = '#e76f51';
+  ctx.beginPath(); ctx.arc(side * 78, 2 + raise, 7, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(side * 78, 2 + raise, 7, 0, 6.29); ctx.stroke();
+  // Handle above the can.
   ctx.strokeStyle = '#eef2ff'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(side * 24, -8 + raise, 7, Math.PI, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(side * 48, -20 + raise, 10, Math.PI, 0); ctx.stroke();
   if (p.canRaise > 0) {
     ctx.fillStyle = '#7ec8e3';
     for (let i = 0; i < 5; i += 1) {
-      ctx.beginPath(); ctx.arc(side * (38 + i * 4), 14 + raise + i * 6, 3, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(side * (80 + i * 3), 12 + raise + i * 6, 3, 0, 6.29); ctx.fill();
     }
   }
   ctx.restore();
-  text(ctx, 'Kamu', p.x, p.y - 56, 12, '#eef2ff', 'center', '700');
+  // "Kamu" label in its own pill ABOVE the hat, with a gap, so it covers
+  // neither the player nor (at the staged foreground spot) any bed.
+  const labelY = p.y - 78;
+  ctx.fillStyle = 'rgba(20, 26, 44, 0.92)';
+  rr(ctx, p.x - 32, labelY - 14, 64, 19, 9); ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1;
+  rr(ctx, p.x - 32, labelY - 14, 64, 19, 9); ctx.stroke();
+  text(ctx, 'Kamu', p.x, labelY, 12, '#eef2ff', 'center', '700');
 }
 
 function moonshadeDrawCalendar(ctx, state) {
@@ -217,14 +250,15 @@ export function moonshadeDrawHud(ctx, state) {
   text(ctx, '🪙 ' + state.coins + ' koin', 400, 30, 19, '#ffd166', 'left', '800');
   text(ctx, 'Kompos: ' + state.compostStock + ' · Panen: ' + state.harvests, 400, 51, 13, '#cdd6f4');
   moonshadeDrawCalendar(ctx, state);
-  // Message line.
-  if (state.messageTimer > 0) {
+  // Message line. Suppressed in build mode: the contained build panel
+  // occupies the same top strip and would cover it.
+  if (state.messageTimer > 0 && !state.buildMode) {
     ctx.fillStyle = 'rgba(20, 26, 44, 0.9)';
     rr(ctx, 18, 72, Math.min(760, 24 + state.message.length * 7.5), 26, 8); ctx.fill();
     text(ctx, state.message, 30, 90, 14, '#eef2ff');
   }
   if (state.daySummary) {
-    text(ctx, state.daySummary, 1090, 90, 13, '#ffd166', 'left', '700');
+    text(ctx, state.daySummary, 1262, 90, 13, '#ffd166', 'right', '700');
   }
 }
 
@@ -255,9 +289,6 @@ function moonshadeDrawInventory(ctx, state) {
   if (sprinklers) builtNames.push('Sprinkler ×' + sprinklers);
   text(ctx, builtNames.length ? 'Terbangun: ' + builtNames.join(' · ') : 'Belum ada — Tab untuk membangun', 920, y0 + 44, 13, '#eef2ff');
   text(ctx, 'WASD/panah gerak · klik bedengan = aksi · N akhiri hari', 920, y0 + 66, 12, '#cdd6f4');
-  if (state.buildMode) {
-    text(ctx, 'MODE BUILD AKTIF — 6 Compost Bin 20 · 7 Shade House 30 · 8 Sprinkler 15 · 9 Lantern 12', 28, y0 + 92, 12, '#ffd166', 'left', '800');
-  }
 }
 
 export function moonshadeDrawGarden(ctx, state) {
@@ -317,8 +348,7 @@ export function moonshadeDrawGarden(ctx, state) {
     ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, 6.29); ctx.fill();
     ctx.globalAlpha = 1;
   });
-  moonshadeDrawPlayer(ctx, state);
-  // Night veil last, light so the beds stay readable.
+  // Night veil before the detail strip and the player, so neither is dimmed.
   if (tod === 'night') {
     ctx.fillStyle = 'rgba(20, 16, 48, 0.22)';
     ctx.fillRect(0, 66, 1280, 544);
@@ -334,6 +364,9 @@ export function moonshadeDrawGarden(ctx, state) {
   } else {
     text(ctx, 'Bedengan ' + (state.selectedBed + 1) + ' kosong · pilih benih 1–5 lalu E untuk menanam', 640, 591, 13, '#eef2ff', 'center');
   }
+  // Player LAST in the garden, in the front layer: beds, veil and the
+  // detail strip can never cover the body or the watering can.
+  moonshadeDrawPlayer(ctx, state);
 }
 
 export function moonshadeRender(ctx, state) {
@@ -342,12 +375,22 @@ export function moonshadeRender(ctx, state) {
   moonshadeDrawInventory(ctx, state);
   moonshadeDrawHud(ctx, state);
   if (state.buildMode) {
-    ctx.fillStyle = 'rgba(255, 209, 102, 0.16)';
+    // One contained panel directly under the HUD: it never leaves the
+    // 1280-wide canvas, never overlaps the HUD, the message line (suppressed
+    // in build mode), the Shade House label at y=178, or the top beds.
+    ctx.fillStyle = 'rgba(255, 209, 102, 0.10)';
     ctx.fillRect(0, 66, 1280, 544);
-    text(ctx, 'MODE BUILD — 6 Compost Bin (20) · 7 Shade House (30) · 8 Sprinkler bed terpilih (15) · 9 Lantern (12) · Tab tutup', 640, 110, 16, '#ffd166', 'center', '800');
+    ctx.fillStyle = 'rgba(20, 26, 44, 0.95)';
+    rr(ctx, 290, 74, 700, 96, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
+    rr(ctx, 290, 74, 700, 96, 10); ctx.stroke();
+    text(ctx, 'MODE BUILD — Tab / B untuk tutup', 310, 100, 15, '#ffd166', 'left', '800');
+    const shorts = { compostbin: '+2 kompos tiap pagi', shadehouse: 'teduh gratis', sprinkler: 'air otomatis', lantern: 'bonus Moonflower' };
     MOONSHADE_BUILDABLES.forEach((b, i) => {
       const owned = b.id === 'sprinkler' ? state.beds[state.selectedBed].sprinkler : state.built[b.id];
-      text(ctx, (i + 6) + '. ' + b.name + ' — ' + b.cost + ' koin · ' + b.blurb + (owned ? ' · SUDAH' : ''), 640, 134 + i * 20, 13, '#eef2ff', 'center');
+      const x = 310 + (i % 2) * 350;
+      const y = 126 + Math.floor(i / 2) * 26;
+      text(ctx, (i + 6) + '. ' + b.name + ' — ' + b.cost + ' koin · ' + shorts[b.id] + (owned ? ' · SUDAH' : ''), x, y, 13, '#eef2ff', 'left');
     });
   }
 }
