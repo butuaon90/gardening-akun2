@@ -12,10 +12,26 @@ Jalankan dulu: `node serve.ts` (default port 8080).
 
 | Shot | URL | Isi frame |
 |---|---|---|
-| start | http://localhost:8080/?shot=start | Senja awal hari. Rumah kaca + pemain pegang watering can, 6 bedengan siap tanam dengan teduh/lembap berbeda, HUD lengkap, kompos 2. |
+| start | http://localhost:8080/?shot=start | Senja hari pertama. 6 bedengan sudah tertanam tahap berbeda (kecambah → siap panen), inventaris benih + panen terisi sebagian, Compost Bin sudah terbangun, pemain di jalur depan kanan pegang watering can, HUD lengkap, kompos 3. |
 | day | http://localhost:8080/?shot=day | Siang teduh, hari ke-3. Semua bedengan tertanam tahap berbeda (kecambah → siap panen), inventaris benih + panen terisi, koin 68, indikator air/teduh/kompos di tiap bedengan, kalender Veil Spring. |
 | night | http://localhost:8080/?shot=night | Malam, hari ke-4. Lentera + kunang-kunang menyala, Moonflower siap panen, Compost Bin terbangun, HUD + kalender lengkap. |
-| build | http://localhost:8080/?shot=build | Mode build aktif, hari ke-5. Compost Bin + Shade House + Lantern terbangun, sprinkler di 2 bedengan, bedengan tahap berbeda, daftar harga build di layar, kalender musim. |
+| build | http://localhost:8080/?shot=build | Mode build aktif, hari ke-5. Panel build tertutup rapi di bawah HUD (tidak keluar layar, tidak menumpuk HUD/pesan/label Shade House). Compost Bin + Shade House + Lantern terbangun, sprinkler di 2 bedengan, bedengan tahap berbeda, kalender musim. |
+
+## Capture jujur (`?capture=1`)
+
+Hanya bila parameter `?capture=1` ada pada URL staging, setelah frame
+staging selesai dirender dan `window.__shotReady=true`, boot menyalin
+piksel canvas game sendiri (1280×720) ke offscreen canvas lebar 1280
+(rasio dipertahankan, tinggi 720), lalu mengunduhnya sebagai JPEG
+kualitas 0.88 lewat anchor download — tanpa edit/komposit, tanpa tombol
+baru di layar game. Tanpa `?capture=1` tidak ada unduh otomatis.
+
+| Shot | URL capture | File unduhan |
+|---|---|---|
+| start | `/?shot=start&capture=1` | `moonshade-start.jpg` (1280×720) |
+| day | `/?shot=day&capture=1` | `moonshade-day.jpg` (1280×720) |
+| night | `/?shot=night&capture=1` | `moonshade-night.jpg` (1280×720) |
+| build | `/?shot=build&capture=1` | `moonshade-build.jpg` (1280×720) |
 
 Seed bisa diubah: `?shot=day&seed=7` — default seed 20261201 bila
 parameter seed tidak ada. Frame staging dibekukan (jam tidak jalan)
