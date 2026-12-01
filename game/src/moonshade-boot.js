@@ -30,6 +30,37 @@ if (staged) {
 const input = moonshadeCreateInput(state, canvas);
 const status = document.getElementById('status');
 
+// Honest capture, only with ?capture=1 on a staged frame: copy the game's
+// own rendered canvas pixels to an offscreen canvas and download them as
+// JPEG. No compositing, no editing, no on-screen button, no auto-download
+// without the parameter.
+let captureDone = false;
+let shotReady = false;
+function moonshadeCaptureShot(name) {
+  try {
+    const off = document.createElement('canvas');
+    off.width = 1280;
+    off.height = Math.round((1280 * canvas.height) / canvas.width);
+    const octx = off.getContext('2d');
+    if (!octx) return;
+    octx.drawImage(canvas, 0, 0, off.width, off.height);
+    const safe = ['start', 'day', 'night', 'build'].includes(name) ? name : 'shot';
+    off.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'moonshade-' + safe + '.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/jpeg', 0.88);
+  } catch {
+    // Capture gagal diam-diam; frame staging tetap tampil.
+  }
+}
+
 function announce() {
   if (!status) return;
   const bed = state.beds[state.selectedBed];
@@ -43,6 +74,14 @@ function frame(now) {
   last = now;
   if (!frozen) moonshadeStep(state, dt, input.move);
   moonshadeRender(ctx, state);
+  if (staged && !shotReady) {
+    shotReady = true;
+    window.__shotReady = true;
+    if (staged.capture && !captureDone) {
+      captureDone = true;
+      moonshadeCaptureShot(staged.name);
+    }
+  }
   announceTimer += dt;
   if (announceTimer > 2) { announceTimer = 0; announce(); }
   requestAnimationFrame(frame);
