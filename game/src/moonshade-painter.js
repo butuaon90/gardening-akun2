@@ -120,26 +120,30 @@ function moonshadeDrawBed(ctx, state, bed, index, selected) {
   for (let i = 0; i <= bed.shade * 2; i += 1) {
     ctx.beginPath(); ctx.moveTo(bed.x + 10 + i * 22, bed.y + 4); ctx.lineTo(bed.x + 26 + i * 22, bed.y + 4); ctx.stroke();
   }
-  // Label + meters row under the soil.
+  // Label + meters row under the soil, pulled up so the next row's frame
+  // (drawn later, starting 6px above its bed) never covers the water bar.
   const label = (index + 1) + '. ' + (crop ? crop.name + ' · ' + moonshadeStageName(bed.stage) + (bed.stage > 0 ? ' ' + Math.round(bed.growth * 100) + '%' : '') : 'Kosong');
-  text(ctx, label, bed.x, bed.y + bed.h + 20, 15, '#eef2ff', 'left', '700');
+  text(ctx, label, bed.x, bed.y + bed.h + 14, 15, '#eef2ff', 'left', '700');
   // Moisture bar.
-  ctx.fillStyle = '#1c2433'; rr(ctx, bed.x, bed.y + bed.h + 28, 150, 10, 5); ctx.fill();
+  ctx.fillStyle = '#1c2433'; rr(ctx, bed.x, bed.y + bed.h + 20, 150, 10, 5); ctx.fill();
   ctx.fillStyle = bed.moisture > 92 ? '#e76f51' : bed.moisture < 25 ? '#e9c46a' : '#4ecdc4';
-  rr(ctx, bed.x, bed.y + bed.h + 28, Math.max(8, 150 * bed.moisture / 100), 10, 5); ctx.fill();
-  text(ctx, 'Air ' + Math.round(bed.moisture) + '% ' + moonshadeMoistureLabel(bed.moisture), bed.x + 158, bed.y + bed.h + 37, 13, '#cdd6f4');
+  rr(ctx, bed.x, bed.y + bed.h + 20, Math.max(8, 150 * bed.moisture / 100), 10, 5); ctx.fill();
+  text(ctx, 'Air ' + Math.round(bed.moisture) + '% ' + moonshadeMoistureLabel(bed.moisture), bed.x + 158, bed.y + bed.h + 29, 13, '#cdd6f4');
   // Shade + compost chips on the right of the bed.
   text(ctx, 'Teduh: ' + MOONSHADE_SHADE_LABELS[bed.shade], bed.x + bed.w - 8, bed.y + 18, 13, '#eef2ff', 'right', '700');
   text(ctx, 'Kompos ' + '●'.repeat(bed.compost) + '○'.repeat(3 - bed.compost), bed.x + bed.w - 8, bed.y + 36, 13, '#f4a261', 'right');
   if (bed.sprinkler) text(ctx, '◉ Sprinkler', bed.x + bed.w - 8, bed.y + 54, 13, '#7ec8e3', 'right');
   if (selected) {
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3;
-    rr(ctx, bed.x - 10, bed.y - 10, bed.w + 20, bed.h + 54, 12); ctx.stroke();
+    rr(ctx, bed.x - 10, bed.y - 10, bed.w + 20, bed.h + 40, 12); ctx.stroke();
   }
   if (crop && bed.stage === 4) {
+    // Badge INSIDE the bed, top-left: it can no longer cover the label or
+    // water bar of the row above, and it clears the shade/compost chips
+    // on the right.
     ctx.fillStyle = '#ffd166';
-    rr(ctx, bed.x + bed.w / 2 - 52, bed.y - 24, 104, 20, 10); ctx.fill();
-    text(ctx, 'SIAP PANEN (Q)', bed.x + bed.w / 2, bed.y - 10, 12, '#231f20', 'center', '800');
+    rr(ctx, bed.x + 6, bed.y + 4, 104, 20, 10); ctx.fill();
+    text(ctx, 'SIAP PANEN (Q)', bed.x + 58, bed.y + 18, 12, '#231f20', 'center', '800');
   }
 }
 
@@ -277,18 +281,24 @@ function moonshadeDrawInventory(ctx, state) {
     text(ctx, crop.key + ' ' + crop.name, x + 44, y0 + 50, 13, '#eef2ff', 'left', '700');
     text(ctx, 'Benih ' + (state.seeds[crop.id] || 0) + ' · Panen ' + (state.harvest[crop.id] || 0) + ' · ' + crop.seedCost + ' koin', x + 44, y0 + 68, 12, '#cdd6f4');
   });
-  // Harvest + build summary on the right.
+  // Harvest + build summary on the right. Built names wrap to two short
+  // lines so the list never runs past the panel / canvas right edge.
   ctx.fillStyle = 'rgba(20, 26, 44, 0.95)';
   rr(ctx, 908, y0, 356, 96, 10); ctx.fill();
-  text(ctx, 'BANGUNAN  (Tab/B: mode build · klik / 6–9 beli)', 920, y0 + 20, 12, '#a8b2d1', 'left', '700');
+  text(ctx, 'BANGUNAN  (Tab/B · klik / 6–9 beli)', 920, y0 + 20, 12, '#a8b2d1', 'left', '700');
   const builtNames = [];
   if (state.built.compostbin) builtNames.push('Compost Bin');
   if (state.built.shadehouse) builtNames.push('Shade House');
   if (state.built.lantern) builtNames.push('Night Lantern');
   const sprinklers = state.beds.filter((b) => b.sprinkler).length;
   if (sprinklers) builtNames.push('Sprinkler ×' + sprinklers);
-  text(ctx, builtNames.length ? 'Terbangun: ' + builtNames.join(' · ') : 'Belum ada — Tab untuk membangun', 920, y0 + 44, 13, '#eef2ff');
-  text(ctx, 'WASD/panah gerak · klik bedengan = aksi · N akhiri hari', 920, y0 + 66, 12, '#cdd6f4');
+  const builtLines = [];
+  for (let i = 0; i < builtNames.length; i += 2) builtLines.push(builtNames.slice(i, i + 2).join(' · '));
+  if (!builtLines.length) builtLines.push('Belum ada — Tab untuk membangun');
+  builtLines.forEach((line, li) => {
+    text(ctx, (li === 0 ? 'Terbangun: ' : '') + line, 920, y0 + 44 + li * 16, 12, '#eef2ff');
+  });
+  text(ctx, 'WASD/panah gerak · klik bedengan · N akhiri hari', 920, y0 + 82, 12, '#cdd6f4');
 }
 
 export function moonshadeDrawGarden(ctx, state) {
@@ -324,12 +334,12 @@ export function moonshadeDrawGarden(ctx, state) {
       ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(lx, 492, 10, 0, 6.29); ctx.fill();
       ctx.fillStyle = 'rgba(255, 209, 102, 0.25)'; ctx.beginPath(); ctx.arc(lx, 492, 30, 0, 6.29); ctx.fill();
     });
-    text(ctx, 'LENTERA', 1090, 540, 11, '#f4eefc', 'center', '800');
+    text(ctx, 'LENTERA', 1090, 600, 11, '#f4eefc', 'center', '800');
   }
   if (state.built.shadehouse) {
     ctx.fillStyle = 'rgba(40, 30, 80, 0.35)';
     ctx.fillRect(40, 150, 1200, 60);
-    text(ctx, 'SHADE HOUSE — teduh merata', 640, 178, 14, '#eef2ff', 'center', '700');
+    text(ctx, 'SHADE HOUSE — teduh merata', 640, 190, 14, '#eef2ff', 'center', '700');
   }
   // Beds, hero of the frame.
   const nearest = moonshadeNearestBed(state);
@@ -357,12 +367,12 @@ export function moonshadeDrawGarden(ctx, state) {
   const bed = state.beds[state.selectedBed];
   const crop = bed && bed.cropId ? moonshadeCropById(bed.cropId) : null;
   ctx.fillStyle = 'rgba(20, 26, 44, 0.92)';
-  rr(ctx, 330, 566, 620, 40, 8); ctx.fill();
+  rr(ctx, 330, 568, 620, 40, 8); ctx.fill();
   if (crop) {
     const comfort = Math.round(moonshadeBedComfort(bed, crop) * 100);
-    text(ctx, 'Bedengan ' + (state.selectedBed + 1) + ': ' + crop.name + ' · ' + moonshadeStageName(bed.stage) + ' ' + Math.round(bed.growth * 100) + '% · Kenyamanan ' + comfort + '% · ' + crop.blurb, 640, 591, 13, '#eef2ff', 'center');
+    text(ctx, 'Bedengan ' + (state.selectedBed + 1) + ': ' + crop.name + ' · ' + moonshadeStageName(bed.stage) + ' ' + Math.round(bed.growth * 100) + '% · Kenyamanan ' + comfort + '% · ' + crop.blurb, 640, 593, 13, '#eef2ff', 'center');
   } else {
-    text(ctx, 'Bedengan ' + (state.selectedBed + 1) + ' kosong · pilih benih 1–5 lalu E untuk menanam', 640, 591, 13, '#eef2ff', 'center');
+    text(ctx, 'Bedengan ' + (state.selectedBed + 1) + ' kosong · pilih benih 1–5 lalu E untuk menanam', 640, 593, 13, '#eef2ff', 'center');
   }
   // Player LAST in the garden, in the front layer: beds, veil and the
   // detail strip can never cover the body or the watering can.
@@ -388,7 +398,7 @@ export function moonshadeRender(ctx, state) {
     const shorts = { compostbin: '+2 kompos tiap pagi', shadehouse: 'teduh gratis', sprinkler: 'air otomatis', lantern: 'bonus Moonflower' };
     MOONSHADE_BUILDABLES.forEach((b, i) => {
       const owned = b.id === 'sprinkler' ? state.beds[state.selectedBed].sprinkler : state.built[b.id];
-      const x = 310 + (i % 2) * 350;
+      const x = 310 + (i % 2) * 340;
       const y = 126 + Math.floor(i / 2) * 26;
       text(ctx, (i + 6) + '. ' + b.name + ' — ' + b.cost + ' koin · ' + shorts[b.id] + (owned ? ' · SUDAH' : ''), x, y, 13, '#eef2ff', 'left');
     });
