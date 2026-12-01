@@ -22,9 +22,15 @@ Jalankan dulu: `node serve.ts` (default port 8080).
 Hanya bila parameter `?capture=1` ada pada URL staging, setelah frame
 staging selesai dirender dan `window.__shotReady=true`, boot menyalin
 piksel canvas game sendiri (1280×720) ke offscreen canvas lebar 1280
-(rasio dipertahankan, tinggi 720), lalu mengunduhnya sebagai JPEG
-kualitas 0.88 lewat anchor download — tanpa edit/komposit, tanpa tombol
-baru di layar game. Tanpa `?capture=1` tidak ada unduh otomatis.
+(rasio dipertahankan, tinggi 720), lalu membuat tautan unduh PERSISTEN
+di DOM: elemen `<a id="shot-download">` dengan `href` = data URL JPEG
+yang sama (kualitas 0.88), atribut `download` = nama file shot, teks
+"DOWNLOAD SCREENSHOT", gaya besar kontras, fixed top-left di atas
+canvas. Tautan TETAP ada di DOM — tidak auto-klik, tidak dihapus,
+tidak pakai anchor transient — supaya browser cloud mendeteksinya dan
+pengunduhan tersimpan. JPEG tetap dari canvas saja; tautan DOM tidak
+masuk ke gambar. Tanpa `?capture=1` tidak ada tautan/unduh, gameplay
+normal.
 
 | Shot | URL capture | File unduhan |
 |---|---|---|
