@@ -31,9 +31,12 @@ const input = moonshadeCreateInput(state, canvas);
 const status = document.getElementById('status');
 
 // Honest capture, only with ?capture=1 on a staged frame: copy the game's
-// own rendered canvas pixels to an offscreen canvas and download them as
-// JPEG. No compositing, no editing, no on-screen button, no auto-download
-// without the parameter.
+// own rendered canvas pixels to an offscreen canvas, then leave a PERSISTENT
+// download link in the DOM (id="shot-download", href = the same JPEG data
+// URL). The link stays in the DOM for the cloud browser to find and click;
+// there is no auto-click and no transient anchor. The JPEG comes from the
+// canvas only, so the DOM link never enters the image. Without ?capture=1
+// there is no link and no download.
 let captureDone = false;
 let shotReady = false;
 function moonshadeCaptureShot(name) {
@@ -45,17 +48,13 @@ function moonshadeCaptureShot(name) {
     if (!octx) return;
     octx.drawImage(canvas, 0, 0, off.width, off.height);
     const safe = ['start', 'day', 'night', 'build'].includes(name) ? name : 'shot';
-    off.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'moonshade-' + safe + '.jpg';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'image/jpeg', 0.88);
+    const a = document.createElement('a');
+    a.id = 'shot-download';
+    a.href = off.toDataURL('image/jpeg', 0.88);
+    a.download = 'moonshade-' + safe + '.jpg';
+    a.textContent = 'DOWNLOAD SCREENSHOT';
+    a.style.cssText = 'position:fixed;left:16px;top:16px;z-index:10;display:block;padding:16px 24px;font:800 20px system-ui,sans-serif;color:#ffffff;background:#c1440e;border:3px solid #ffd166;border-radius:10px;text-decoration:none;';
+    document.body.appendChild(a);
   } catch {
     // Capture gagal diam-diam; frame staging tetap tampil.
   }
